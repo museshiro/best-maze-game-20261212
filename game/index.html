@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Labyrinth — a glowing maze escape</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- ======================= Top HUD bar ======================= -->
+  <header id="hud">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Lantern Labyrinth</h1>
+        <p>Carry the light. Find the key. Escape the stone.</p>
+      </div>
+    </div>
+    <div class="hud-stats" role="status" aria-label="Run statistics">
+      <div class="stat"><span class="stat-label">Level</span><strong id="hud-level">1</strong></div>
+      <div class="stat"><span class="stat-label">Time</span><strong id="hud-time">00:00</strong></div>
+      <div class="stat"><span class="stat-label">Steps</span><strong id="hud-steps">0</strong></div>
+      <div class="stat"><span class="stat-label">Score</span><strong id="hud-score">0</strong></div>
+      <div class="stat"><span class="stat-label">Gems</span><strong id="hud-gems">0/0</strong></div>
+      <div class="stat key-stat"><span class="stat-label">Key</span><strong id="hud-key">— missing —</strong></div>
+      <div class="stat"><span class="stat-label">Hearts</span><strong id="hud-hearts" aria-label="hearts">♥♥♥</strong></div>
+    </div>
+  </header>
+
+  <main id="layout">
+    <!-- ======================= Maze stage ======================= -->
+    <section id="stage" aria-label="Maze">
+      <canvas id="game" width="920" height="680"></canvas>
+
+      <!-- Start menu overlay -->
+      <div class="overlay" id="overlay-menu">
+        <div class="panel menu-panel">
+          <p class="kicker">A MAZE OF STONE &amp; STARLIGHT</p>
+          <h2>Lantern<br>Labyrinth</h2>
+          <p class="lede">Your lantern lights only a few steps of corridor.
+            Every path you walk is inked onto your map. Find the
+            <b class="gold">golden key</b>, open the <b class="gold">locked gate</b>,
+            dodge the <b class="ghostly">patrol ghosts</b>, and step through the
+            <b class="teal">glowing portal</b> — before your hearts run out.</p>
+          <button class="btn primary" id="btn-start">▶&nbsp; Begin the Descent</button>
+          <div class="menu-row">
+            <button class="btn" id="btn-menu-help">How to play (H)</button>
+            <button class="btn" id="btn-menu-sound">Sound: on (M)</button>
+          </div>
+          <p class="hint">WASD / arrows to move · click a corridor to walk there · P pause · R restart</p>
+        </div>
+      </div>
+
+      <!-- Pause overlay -->
+      <div class="overlay hidden" id="overlay-pause">
+        <div class="panel">
+          <p class="kicker">THE LANTERN RESTS</p>
+          <h2>Paused</h2>
+          <p class="lede">The ghosts wait with you. Breathe.</p>
+          <button class="btn primary" id="btn-resume">▶&nbsp; Resume (P)</button>
+          <div class="menu-row">
+            <button class="btn" id="btn-pause-restart">Restart level (R)</button>
+            <button class="btn" id="btn-pause-help">Help (H)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Help overlay -->
+      <div class="overlay hidden" id="overlay-help">
+        <div class="panel help-panel">
+          <p class="kicker">FIELD GUIDE</p>
+          <h2>How to play</h2>
+          <ul class="help-list">
+            <li><span class="swatch sw-player"></span><b>You, the lantern-bearer.</b> Move with <b>WASD</b>, arrow keys, or click a corridor to pathfind there.</li>
+            <li><span class="swatch sw-fog"></span><b>Fog of war.</b> Only your lantern radius is bright; explored corridors stay inked on the minimap.</li>
+            <li><span class="swatch sw-key"></span><b>Golden key.</b> The exit portal is behind a locked gate — you cannot leave without it.</li>
+            <li><span class="swatch sw-exit"></span><b>Exit portal.</b> Its beacon pierces the fog so you always know where freedom glows.</li>
+            <li><span class="swatch sw-gem"></span><b>Gems.</b> Teal +50, amber +150. Detours pay.</li>
+            <li><span class="swatch sw-ghost"></span><b>Patrol ghosts.</b> A touch costs one heart and five seconds. Three hearts total.</li>
+            <li><span class="swatch sw-star"></span><b>Stars.</b> Finish fast with hearts intact to earn up to three stars and a time bonus.</li>
+          </ul>
+          <p class="hint">P / Esc pause · H help · R restart · M mute · Enter confirm</p>
+          <button class="btn primary" id="btn-help-close">Back to the maze</button>
+        </div>
+      </div>
+
+      <!-- Level complete overlay -->
+      <div class="overlay hidden" id="overlay-win">
+        <div class="panel win-panel">
+          <p class="kicker">THE PORTAL HUMS — YOU ARE THROUGH</p>
+          <h2 id="win-title">Level 1 Complete!</h2>
+          <div class="stars" id="win-stars" aria-label="stars earned">★★★</div>
+          <div class="win-grid">
+            <div><span>Time</span><strong id="win-time">00:00</strong></div>
+            <div><span>Steps</span><strong id="win-steps">0</strong></div>
+            <div><span>Gems</span><strong id="win-gems">0</strong></div>
+            <div><span>Time bonus</span><strong id="win-bonus">+0</strong></div>
+            <div class="win-total"><span>Total score</span><strong id="win-score">0</strong></div>
+          </div>
+          <button class="btn primary" id="btn-next">Descend to Level 2 ▶</button>
+          <div class="menu-row">
+            <button class="btn" id="btn-win-replay">Replay level (R)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game over overlay -->
+      <div class="overlay hidden" id="overlay-over">
+        <div class="panel">
+          <p class="kicker">THE LIGHT GUTTERS OUT</p>
+          <h2>The Labyrinth Keeps You</h2>
+          <p class="lede" id="over-summary">The ghosts claimed your last heart.</p>
+          <button class="btn primary" id="btn-retry">↻&nbsp; Try again (R)</button>
+          <div class="menu-row">
+            <button class="btn" id="btn-over-menu">Back to menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="hidden" role="status"></div>
+    </section>
+
+    <!-- ======================= Sidebar: minimap + legend ======================= -->
+    <aside id="sidebar">
+      <div class="card">
+        <div class="card-head">
+          <h3>Explorer's Map</h3>
+          <span id="map-pct">0% charted</span>
+        </div>
+        <canvas id="minimap" width="300" height="196"></canvas>
+        <div class="map-bar"><div id="map-bar-fill"></div></div>
+        <p class="card-note">Corridors ink themselves in as you walk. The portal beacon and your lantern always show.</p>
+      </div>
+
+      <div class="card objective-card">
+        <h3>Objective</h3>
+        <ol id="objectives">
+          <li id="obj-key"><span class="obj-box">1</span> Find the golden key</li>
+          <li id="obj-gate"><span class="obj-box">2</span> Open the locked gate</li>
+          <li id="obj-exit"><span class="obj-box">3</span> Escape through the portal</li>
+        </ol>
+      </div>
+
+      <div class="card legend-card">
+        <h3>Legend</h3>
+        <ul class="legend">
+          <li><span class="swatch sw-player"></span>Lantern-bearer (you)</li>
+          <li><span class="swatch sw-key"></span>Golden key</li>
+          <li><span class="swatch sw-exit"></span>Exit portal + gate</li>
+          <li><span class="swatch sw-gem"></span>Gems (+50 / +150)</li>
+          <li><span class="swatch sw-ghost"></span>Patrol ghost (−1 heart)</li>
+        </ul>
+        <div class="side-buttons">
+          <button class="btn small" id="btn-pause">❚❚ Pause</button>
+          <button class="btn small" id="btn-help">? Help</button>
+          <button class="btn small" id="btn-restart">↻ Restart</button>
+          <button class="btn small" id="btn-sound">♪ Sound</button>
+        </div>
+        <p class="card-note controls-note"><b>WASD / ←↑↓→</b> move · <b>click</b> corridor to walk · <b>P</b> pause · <b>H</b> help · <b>R</b> restart · <b>M</b> mute</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="foot">
+    <span>Seed <b id="foot-seed">—</b></span>
+    <span class="dot">·</span><span>Procedural maze · fog of war · living minimap</span>
+    <span class="dot">·</span><span id="foot-status">Find the key, then the portal.</span>
+  </footer>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
